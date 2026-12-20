@@ -12,6 +12,20 @@ MacroFlow supports both:
 
 Both sites use the same API and persistent SQLite database. Preview is a fully read/write view of production data, not an isolated test environment. Browser authentication is origin-specific, so sign in separately on each hostname.
 
+### Verify the production API
+
+Run these read-only checks after a production release.
+
+```sh
+curl -fsS https://macroflow.tylerallen.net/api/health/ready
+curl -fsS https://macroflow.tylerallen.net/api/health/version
+```
+
+- **Readiness** should return HTTP 200 with `{"status":"ready"}`. HTTP 503 means the API is not ready. If curl fails, retry after the rollout and check API health and proxy routing in the [runbook troubleshooting guide](docs/operations/deployment.md#troubleshooting).
+- **Version** should return HTTP 200 with `{"version":"<commit SHA>"}`. Compare `version` with the full commit SHA from the expected successful `main` Application workflow run. If readiness passes but the SHA differs, wait one controller poll (normally 60 seconds) and retry. If it still differs, check the production controller’s `current-release` and logs for a pending rollout, failed release, or rollback.
+
+Both sites report the shared API commit. To identify the preview UI, see the [deployment runbook](docs/operations/deployment.md#normal-operation). The preview controller’s `current-release` lists the UI commit on line 4 and the PR number on line 5.
+
 ## Backend features
 
 - User registration/login with hashed passwords (`bcryptjs`).
